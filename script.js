@@ -2,6 +2,7 @@ let selectedSigns = new Set();
 let otherOn = false;
 let currentHealthResult = null;
 let recordSaved = false;
+let clientReady = false;
 
 const byId = (id) => document.getElementById(id);
 const radio = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
@@ -54,7 +55,7 @@ async function updateSigns() {
   }
   if (token !== signsToken) return;
   const who = species === "Poultry" ? poultryType.toLowerCase() : species.toLowerCase();
-  prompt.textContent = `Common signs reported in ${age} ${who}. Select at least one:`;
+  prompt.textContent = `Select the signs you see *`;
   container.classList.remove("hidden");
   const addChip = (label, onClick) => {
     const button = document.createElement("button");
@@ -168,6 +169,14 @@ async function runHealthCheck(event) {
   currentHealthResult = { species, age, poultryType, weight: `${input.weight} ${unit}`, signs: signs.join(", "), code, title, input };
 }
 
+// Logged-in clients who have accepted the terms and saved an animal do not have to fill the record again.
+function setReadyMode(on) {
+  clientReady = on;
+  byId("record-ready").classList.toggle("hidden", !on);
+  byId("record-form").classList.toggle("hidden", on);
+  if (on) byId("terms-accepted").checked = true;
+}
+
 function showGate(items) {
   const notice = byId("gate-notice");
   notice.replaceChildren();
@@ -200,6 +209,7 @@ function showGate(items) {
 }
 
 function requireRecord() {
+  if (clientReady) return true;
   const items = [];
   if (!byId("terms-accepted").checked) items.push(["Tick the terms and conditions in Cost Estimator.", "pricing"]);
   if (!recordSaved) items.push(["Fill in the Digital Health Record and press Save Health Record.", "records"]);
@@ -214,13 +224,18 @@ document.addEventListener("click", (event) => {
     if (!session) return;
     byId("owner-email").value = session.user.email;
     byId("owner-email").readOnly = true;
-    const { data: me } = await sb.from("profiles").select("full_name,phone,address").eq("id", session.user.id).single();
+    const [{ data: me }, { count }] = await Promise.all([
+      sb.from("profiles").select("full_name,phone,address,role,terms_accepted_at").eq("id", session.user.id).single(),
+      sb.from("pets").select("id", { count: "exact", head: true }).eq("owner_id", session.user.id),
+    ]);
     if (me && me.full_name && me.phone && me.address) {
       byId("owner-name").value = me.full_name;
       byId("owner-phone").value = ngPhone.show(me.phone);
       byId("owner-address").value = me.address;
       byId("owner-fields").classList.add("hidden");
     }
+    setReadyMode(!!(me && me.terms_accepted_at && count > 0));
+    AubelSession.start(me && me.role === "admin" ? 10 : 15);
   } catch (error) {
     /* not logged in, or the cloud script did not load */
   }
@@ -320,6 +335,7 @@ async function verifyRecordEmail() {
 async function finishRecord(session) {
   const vaccination = document.querySelector('input[name="previous-vaccination"]:checked').value;
   const lastDate = vaccination === "yes" ? byId("rec-date").value : "";
+  if (byId("terms-accepted").checked) Promise.resolve(sb.rpc("accept_terms")).catch(() => {});
   const status = byId("record-status");
   const owner = { full_name: byId("owner-name").value.trim(), phone: ngPhone.value(byId("owner-phone")), address: byId("owner-address").value.trim() };
   const saved = await sb.from("profiles").update(owner).eq("id", session.user.id);
@@ -334,6 +350,7 @@ async function finishRecord(session) {
     return;
   }
   recordSaved = true;
+  if (byId("terms-accepted").checked) setReadyMode(true);
   byId("gate-notice").classList.add("hidden");
   status.className = "text-xs mt-2 text-emerald-700";
   status.textContent = "Record saved to your private dashboard. You can add another pet by changing the pet details and saving again.";

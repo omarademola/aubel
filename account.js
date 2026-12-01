@@ -18,6 +18,9 @@ const FIELDS = [
 let me = null;
 let uid = null;
 let pendingEmail = "";
+let pendingPayment = "";
+let pendingPaymentBad = false;
+let namesCache = null;
 
 const h = (tag, cls = "", text = "") => {
   const node = document.createElement(tag);
@@ -93,6 +96,17 @@ function renderFields() {
 }
 const value = (f) => (f.type === "radio" ? (document.querySelector(`input[name="${f.id}"]:checked`) || {}).value : $(f.id).value.trim());
 
+const showNotice = () => {
+  try {
+    const text = localStorage.getItem("aubel:notice");
+    if (text) {
+      $("notice").textContent = text;
+      $("notice").classList.remove("hidden");
+      localStorage.removeItem("aubel:notice");
+    }
+  } catch (e) { /* storage blocked */ }
+};
+
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
   me = null;
@@ -101,8 +115,31 @@ async function init() {
     const { data } = await sb.from("profiles").select("full_name,phone,address,role").eq("id", uid).single();
     me = { ...data, email: session.user.email, meta: session.user.user_metadata || {} };
     if (me.full_name && !me.meta.first_name) syncName(me.full_name);
+    AubelSession.start(me.role === "admin" ? 10 : 15);
+    await handlePaymentReturn();
+  } else {
+    showNotice();
   }
   route();
+}
+
+// Paystack sends the client back here after paying. The server re-checks the payment before anything unlocks.
+async function handlePaymentReturn() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("payment") !== "return") return;
+  const ref = params.get("reference") || params.get("trxref") || "";
+  history.replaceState(null, "", "/account#plans");
+  if (!ref) { pendingPayment = "We could not find the payment reference. Please check Purchased plans in a minute."; pendingPaymentBad = true; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  try {
+    const r = await fetch(`/api/pay?action=verify&reference=${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+    const j = await r.json().catch(() => ({}));
+    pendingPaymentBad = !r.ok;
+    pendingPayment = r.ok ? "Payment confirmed. Your plan is now in Purchased plans." : (j.error || "We could not confirm this payment yet.");
+  } catch (e) {
+    pendingPaymentBad = true;
+    pendingPayment = "Could not reach the server to confirm the payment. Please try again shortly.";
+  }
 }
 
 function route() {
@@ -119,10 +156,15 @@ function route() {
   });
   const title = $("view-title");
   title.classList.toggle("hidden", !shown);
-  title.textContent = shown ? (role === "admin" && view === "plans" ? "Purchased Plans" : TITLES[view]) : "";
+  title.textContent = shown ? (role === "admin" && view === "plans" ? "Purchased Plans" : TITLES[view] || "") : "";
   window.scrollTo(0, 0);
   if (!me) return;
-  const loaders = { dashboard: role === "admin" ? loadRegistry : loadClient, notifications: role === "admin" ? loadAdminNotes : loadNotes, regno: loadRegno };
+  const loaders = {
+    dashboard: role === "admin" ? loadRegistry : loadClient,
+    notifications: role === "admin" ? loadAdminNotes : loadNotes,
+    regno: loadRegno,
+    plans: role === "admin" ? loadAdminPlans : loadClientPlans,
+  };
   if (loaders[view]) loaders[view]();
 }
 
@@ -133,7 +175,7 @@ async function sendCode(event) {
   const email = $("email").value.trim().toLowerCase();
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: name ? nameMeta(name) : undefined } });
   if (error) return say("auth-msg", friendly(error), true);
-  try { localStorage.setItem("aubel:login", JSON.stringify({ name, email })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem("aubel:login", JSON.stringify({ name, email })); } catch (e) { /* storage blocked */ }
   pendingEmail = email;
   $("verify").classList.remove("hidden");
   $("code").focus();
@@ -335,29 +377,133 @@ async function loadRegistry() {
   });
 }
 
+function readButton(kind, id, isRead) {
+  const b = h("button", "text-xs font-semibold text-brand-600 underline", isRead ? "Mark as unread" : "Mark as read");
+  b.type = "button";
+  b.onclick = async () => {
+    const { error } = await sb.rpc("admin_set_read", { p_kind: kind, p_id: id, p_read: !isRead });
+    if (error) return say("a-msg", friendly(error), true);
+    refresh();
+    loadAdminNotes();
+  };
+  return b;
+}
+
 async function loadAdminNotes() {
   const [reg, com] = await Promise.all([sb.rpc("admin_registry"), sb.rpc("admin_complaints")]);
   const wait = $("a-wait");
   const box = $("a-complaints");
   wait.replaceChildren();
   box.replaceChildren();
+  $("a-msg").textContent = "";
+  if (reg.error || com.error) return say("a-msg", friendly(reg.error || com.error), true);
   const waiting = (reg.data || []).filter((r) => !r.registration_no);
-  if (!waiting.length) wait.append(h("p", "text-xs text-slate-500", "No one is waiting."));
+  if (!waiting.length) wait.append(h("p", "text-xs text-slate-500", "No one is waiting for a number."));
   waiting.forEach((r) => {
-    const card = h("div", "border border-brand-500 rounded-lg p-3 text-xs space-y-1");
-    card.append(h("p", "font-bold text-sm", `${r.pet_name} (${r.species})`), h("p", "", `Owner: ${r.owner_name || "-"} | ${shownPhone(r.phone)} | ${r.email}`), assignRow(r, loadAdminNotes));
+    const card = h("div", `border rounded-lg p-3 text-xs space-y-2 ${r.admin_read ? "border-slate-200" : "border-brand-500"}`);
+    card.append(
+      h("p", r.admin_read ? "font-semibold" : "font-bold text-sm", `${r.pet_name} (${r.species}): new, needs a registration number`),
+      h("p", "", `Owner: ${r.owner_name || "-"} | ${shownPhone(r.phone)} | ${r.email}`),
+      assignRow(r, loadAdminNotes),
+      readButton("animal", r.pet_id, !!r.admin_read),
+    );
     wait.append(card);
   });
   if (!(com.data || []).length) box.append(h("p", "text-xs text-slate-500", "No complaints yet."));
   (com.data || []).forEach((c) => {
-    const card = h("div", `border rounded-lg p-3 text-xs space-y-1 ${c.status === "new" ? "border-brand-500" : "border-slate-200"}`);
-    card.append(h("p", "font-bold", `${c.registration_no} | ${c.owner_name || "-"} | ${shownPhone(c.phone)}`), h("p", "", c.message), h("p", "text-slate-500", new Date(c.created_at).toLocaleString()));
+    const card = h("div", `border rounded-lg p-3 text-xs space-y-2 ${c.admin_read ? "border-slate-200" : "border-brand-500"}`);
+    card.append(
+      h("p", "font-bold", `${c.registration_no} | ${c.owner_name || "-"} | ${shownPhone(c.phone)}`),
+      h("p", "", c.message),
+      h("p", "text-slate-500", `${new Date(c.created_at).toLocaleString()} | ${c.status}`),
+    );
+    const row = h("div", "flex flex-wrap gap-3 items-center");
+    row.append(readButton("complaint", c.id, !!c.admin_read));
     if (c.status === "new") {
       const done = h("button", BTN, "Mark as handled");
       done.type = "button";
-      done.onclick = async () => { await sb.rpc("admin_resolve_complaint", { p_id: c.id }); refresh(); loadAdminNotes(); };
-      card.append(done);
+      done.onclick = async () => {
+        const { error } = await sb.rpc("admin_resolve_complaint", { p_id: c.id });
+        if (error) return say("a-msg", friendly(error), true);
+        refresh();
+        loadAdminNotes();
+      };
+      row.append(done);
     }
+    card.append(row);
+    box.append(card);
+  });
+}
+
+async function catalogNames() {
+  if (namesCache) return namesCache;
+  try {
+    const r = await fetch("/api/content?catalog=1");
+    const j = await r.json();
+    namesCache = Object.fromEntries((j.plans || []).map((p) => [p.code, `${p.groupLabel}: ${p.animal}`]));
+  } catch (e) {
+    namesCache = {};
+  }
+  return namesCache;
+}
+
+async function loadClientPlans() {
+  const box = $("plans-list");
+  const view = $("plan-view");
+  box.replaceChildren();
+  view.replaceChildren();
+  view.classList.add("hidden");
+  if (pendingPayment) { say("plans-msg", pendingPayment, pendingPaymentBad); pendingPayment = ""; } else $("plans-msg").textContent = "";
+  const { data, error } = await sb.from("purchases").select("plan_code,paid_at").eq("status", "paid").order("paid_at", { ascending: false });
+  if (error) return say("plans-msg", friendly(error), true);
+  if (!data.length) box.append(h("p", "text-xs text-slate-500", "No purchased plans yet. Unlock a guide from Common Practices on the home page."));
+  const names = await catalogNames();
+  data.forEach((p) => {
+    const card = h("div", "border border-slate-200 rounded-lg p-3 text-xs flex items-center justify-between gap-2");
+    const open = h("button", BTN, "Open plan");
+    open.type = "button";
+    open.onclick = () => openPlan(p.plan_code);
+    card.append(h("p", "font-bold text-sm", names[p.plan_code] || p.plan_code), open);
+    box.append(card);
+  });
+}
+
+async function openPlan(code) {
+  const { data: { session } } = await sb.auth.getSession();
+  const view = $("plan-view");
+  view.replaceChildren();
+  view.classList.add("hidden");
+  const r = await fetch(`/api/content?plan=${encodeURIComponent(code)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return say("plans-msg", j.error || "Could not open this plan.", true);
+  renderGuide(view, j.content);
+  view.classList.remove("hidden");
+  view.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadAdminPlans() {
+  const box = $("aplans-list");
+  box.replaceChildren();
+  $("aplans-msg").textContent = "";
+  const [purchases, registry, names] = await Promise.all([sb.rpc("admin_purchases"), sb.rpc("admin_registry"), catalogNames()]);
+  if (purchases.error) return say("aplans-msg", friendly(purchases.error), true);
+  if (!purchases.data.length) box.append(h("p", "text-xs text-slate-500", "No paid plans yet."));
+  purchases.data.forEach((p) => {
+    const card = h("div", "border border-slate-200 rounded-lg p-3 text-xs space-y-2");
+    card.append(h("p", "font-bold text-sm", names[p.plan_code] || p.plan_code), h("p", "text-slate-500", `Paid ${new Date(p.paid_at).toLocaleString()}`));
+    const regs = h("div", "flex flex-wrap gap-3");
+    const detail = h("div", "hidden space-y-3 border-t border-slate-200 pt-2");
+    detail.append(table("Owner", [["Name", p.owner_name], ["Email", p.email], ["Phone", shownPhone(p.phone)], ["Address", p.address]]));
+    (registry.data || []).filter((x) => x.owner_id === p.owner_id).forEach((x) => detail.append(animalTable(fromRegistry(x))));
+    const nos = p.registration_nos || [];
+    if (!nos.length) regs.append(h("p", "text-slate-500", "No registration number assigned to this owner yet."));
+    nos.forEach((no) => {
+      const b = h("button", "font-bold text-sm text-brand-600 underline", no);
+      b.type = "button";
+      b.onclick = () => detail.classList.toggle("hidden");
+      regs.append(b);
+    });
+    card.append(regs, detail);
     box.append(card);
   });
 }
@@ -367,7 +513,7 @@ try {
   const saved = JSON.parse(localStorage.getItem("aubel:login") || "{}");
   if (saved.name) $("su-name").value = saved.name;
   if (saved.email) { $("email").value = saved.email; $("pw-email").value = saved.email; }
-} catch (e) { /* storage unavailable */ }
+} catch (e) { /* storage blocked */ }
 $("send").addEventListener("submit", sendCode);
 $("verify").addEventListener("submit", verifyCode);
 $("pw-form").addEventListener("submit", passwordLogin);

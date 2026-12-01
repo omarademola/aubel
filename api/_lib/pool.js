@@ -109,6 +109,13 @@ function negated(text, index) {
   return NEGATOR.test(clause);
 }
 
+// Phrases a client types to say there is nothing wrong. They count as "no extra signs", never as a sign.
+const NO_SIGNS = /^(nothing|none|no|nil|no sign|no signs|no problem|no problems|no issue|no issues|no complaint|no complaints|nothing wrong|nothing at all|nothing to report|no problem at all|no sign at all|all (is )?well|all good|everything is (fine|ok|okay|normal|well)|looks (fine|normal|ok|okay|good)|nothing unusual|not sick|no sickness|healthy|fine|normal|ok|okay|good|he is fine|she is fine|it is fine)$/;
+function noSigns(text) {
+  const norm = String(text || "").toLowerCase().replace(/[.!,;:]+/g, " ").replace(/\s+/g, " ").trim();
+  return NO_SIGNS.test(norm);
+}
+
 function triage(species, ids, freeText) {
   const text = (freeText || "").toLowerCase().trim();
   let level = 0;
@@ -141,7 +148,7 @@ function triage(species, ids, freeText) {
   }
   if (/sudden(ly)? (death|died|dead)|found dead/.test(text) && RUMINANTS.includes(species)) noOpen = true;
   // Fail safe: text we could not understand is never reported as GREEN.
-  if (text && !matched) level = Math.max(level, 1);
+  if (text && !matched && !noSigns(text)) level = Math.max(level, 1);
   return { code: ["GREEN", "ORANGE", "RED"][level], noOpen };
 }
 

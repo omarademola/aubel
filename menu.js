@@ -1,12 +1,13 @@
-// Site menu on the LEFT of the logo. Desktop: opens on hover (pure CSS). Mobile: slides in from the left under the header
-// (swipe right from the left side, or tap the icon). It never covers the logo or the header.
+// Site menu, to the LEFT of the logo.
+// Desktop: opens when you hover. Click the icon to keep it open; it closes when you click the icon again, click anywhere else, or press Escape.
+// Mobile: slides in from the left under the header (swipe right from the left edge, or tap the icon).
 (function () {
   const host = document.getElementById("site-menu");
   if (!host || !window.sb) return;
   const desktop = () => window.matchMedia("(min-width: 768px)").matches;
   const make = (tag, cls, text) => {
     const node = document.createElement(tag);
-    node.className = cls;
+    if (cls) node.className = cls;
     if (text) node.textContent = text;
     return node;
   };
@@ -23,45 +24,51 @@
   const overlay = make("div", "menu-overlay hidden");
   host.append(trigger, overlay, panel);
 
+  let pinned = false;
+  let closeTimer = null;
+  const isOpen = () => panel.classList.contains("open");
   const setNavHeight = () => {
     const nav = host.closest("nav");
     if (nav) document.documentElement.style.setProperty("--nav-h", `${nav.offsetHeight}px`);
   };
-  setNavHeight();
-  window.addEventListener("resize", setNavHeight);
-
-  const isOpen = () => panel.classList.contains("open");
-  const open = () => {
+  const open = (pin) => {
+    clearTimeout(closeTimer);
     setNavHeight();
+    pinned = !!pin;
     panel.classList.add("open");
     overlay.classList.toggle("hidden", desktop());
     trigger.setAttribute("aria-expanded", "true");
   };
   const close = () => {
+    clearTimeout(closeTimer);
+    pinned = false;
     panel.classList.remove("open");
     overlay.classList.add("hidden");
     trigger.setAttribute("aria-expanded", "false");
   };
-  trigger.addEventListener("click", () => (isOpen() ? close() : open()));
+
+  trigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (isOpen() && desktop() && !pinned) { pinned = true; return; }
+    if (isOpen()) close();
+    else open(desktop());
+  });
+  host.addEventListener("mouseenter", () => { clearTimeout(closeTimer); if (desktop() && !isOpen()) open(false); });
+  host.addEventListener("mouseleave", () => { if (desktop() && !pinned) closeTimer = setTimeout(close, 200); });
+  document.addEventListener("click", (event) => { if (isOpen() && !host.contains(event.target)) close(); });
   overlay.addEventListener("click", close);
-  document.addEventListener("keydown", (e) => e.key === "Escape" && close());
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+
   let start = null;
   document.addEventListener("touchstart", (e) => { start = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
   document.addEventListener("touchend", (e) => {
     if (!start || desktop()) return;
     const dx = e.changedTouches[0].clientX - start.x;
     const dy = Math.abs(e.changedTouches[0].clientY - start.y);
-    if (dy < 50 && dx > 70 && start.x < 60) open();
+    if (dy < 50 && dx > 70 && start.x < 60) open(true);
     if (dy < 50 && dx < -70 && isOpen()) close();
     start = null;
   }, { passive: true });
-
-  const here = () => {
-    const page = location.pathname.split("/").pop() || "index.html";
-    if (page !== "account.html") return page;
-    return location.hash ? `account.html${location.hash}` : location.search ? `account.html${location.search}` : "account.html#dashboard";
-  };
-  const markActive = () => panel.querySelectorAll("a.menu-item").forEach((a) => (a.getAttribute("href") === here() ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
 
   const item = (label, href, count) => {
     const a = make("a", "menu-item", label);
@@ -70,27 +77,42 @@
     a.addEventListener("click", close);
     return a;
   };
+  const isActive = (href) => {
+    const url = new URL(href, location.href);
+    const path = (p) => p.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+    if (path(url.pathname) !== path(location.pathname)) return false;
+    if (url.search) return location.search === url.search;
+    return (location.hash || "#dashboard") === (url.hash || "#dashboard");
+  };
+  const markActive = () => panel.querySelectorAll("a.menu-item").forEach((a) => {
+    if (isActive(a.href)) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
 
   async function render() {
     const { data: { session } } = await sb.auth.getSession();
     const nodes = [];
     let total = 0;
     if (!session) {
-      nodes.push(item("Client Login / Sign up", "account.html?as=client"), item("Admin Login", "account.html?as=admin"));
+      nodes.push(item("Client Login / Sign up", "/account?as=client"), item("Admin Login", "/account?as=admin"));
     } else {
       const { data: me } = await sb.from("profiles").select("role").eq("id", session.user.id).single();
       if (me && me.role === "admin") {
         const { data: n } = await sb.rpc("admin_badge");
         total = n || 0;
-        nodes.push(item("Dashboard", "account.html#dashboard"), item("Notification", "account.html#notifications", total), item("Purchased Plans", "account.html#plans"));
+        nodes.push(item("Dashboard", "/account#dashboard"), item("Notification", "/account#notifications", total), item("Purchased Plans", "/account#plans"));
       } else {
         const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", session.user.id).eq("read", false);
         total = count || 0;
-        nodes.push(item("Dashboard", "account.html#dashboard"), item("Purchased plans", "account.html#plans"), item("Notification", "account.html#notifications", total), item("Registration Number", "account.html#regno"), item("Complaint", "account.html#complaint"));
+        nodes.push(item("Dashboard", "/account#dashboard"), item("Purchased plans", "/account#plans"), item("Notification", "/account#notifications", total), item("Registration Number", "/account#regno"), item("Complaint", "/account#complaint"));
       }
       const out = make("button", "menu-item danger", "Sign out");
       out.type = "button";
-      out.addEventListener("click", async () => { await sb.auth.signOut(); location.href = "index.html"; });
+      out.addEventListener("click", async () => {
+        if (window.AubelSession) AubelSession.stop();
+        await sb.auth.signOut();
+        location.href = "/";
+      });
       nodes.push(out);
     }
     panel.replaceChildren(...nodes);
