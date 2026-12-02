@@ -1,4 +1,4 @@
-// FREE plan content: D. Vaccination programme, Dog. Plain English. Sources and a vet disclaimer at the end.
+// FREE plan content: D. Vaccination programme, Dog. Plain English. Ends with a vet disclaimer. No reference links.
 module.exports = {
   title: "Vaccination programme: Dog",
   intro: "This free guide shows which vaccines a dog needs, when a puppy should get them, and when adults are boosted. Your vet will confirm the plan for your dog, your area and the vaccines available to you.",
@@ -22,7 +22,7 @@ module.exports = {
       table: {
         head: ["Age (approximate)", "What is given"],
         rows: [
-          ["8 to 9 weeks", "First core vaccine (distemper, adenovirus-2, parvovirus)"],
+          ["6 to 9 weeks (most vets start at 8 to 9)", "First core vaccine (distemper, adenovirus-2, parvovirus)"],
           ["Every 3 to 4 weeks", "Repeat the core vaccine until 14 to 16 weeks. The last dose is given at 14 to 16 weeks."],
           ["From 12 weeks (3 months)", "Rabies vaccine, one dose. Your vet decides the exact time and follows local rules."],
           ["12 months old", "Booster of the core vaccines. Rabies booster as the vaccine label and local rules say."],
@@ -62,11 +62,6 @@ module.exports = {
         rows: [["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""]],
       },
     },
-  ],
-  sources: [
-    { name: "WSAVA Vaccination Guidelines Group: canine vaccine table in a peer-reviewed review (puppy and adult timing, boosters, rabies)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7167131/table/t1" },
-    { name: "AAHA Canine Vaccination Guidelines (2017), as summarised in a peer-reviewed review (core vaccines)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7348620" },
-    { name: "MSD Veterinary Manual: Core Canine Vaccination and Antiparasitic Administration in Shelter Medicine (shelter schedule)", url: "https://www.msdvetmanual.com/multimedia/table/core-canine-vaccination-and-antiparasitic-administration-in-shelter-medicine" },
   ],
   note: "Section 5 (before and after the injection) is standard practice rather than a single guideline. Vaccine availability in Nigeria can differ, so confirm products with your vet.",
   disclaimer: "This guide gives general information for dogs kept as pets. It does not replace a veterinary examination or your vet's advice for your dog. Contact a veterinarian before vaccinating a dog that is unwell.",

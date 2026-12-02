@@ -1,4 +1,4 @@
-// Plan content: A. Prepurchase evaluation, Dog. Plain English. Every guide ends with sources and a vet disclaimer.
+// Plan content: A. Prepurchase evaluation, Dog. Plain English. Ends with a vet disclaimer. No reference links.
 module.exports = {
   title: "Prepurchase evaluation: Dog",
   intro: "Use this guide before you pay for a dog. It shows what to check, which papers to ask for, which signs should worry you and when to call a vet. It does not replace a full examination by a vet, which you should still book within the first week.",
@@ -42,7 +42,7 @@ module.exports = {
       table: {
         head: ["Age (approximate)", "What is usually given"],
         rows: [
-          ["6 to 9 weeks", "First dose of core vaccines (distemper, adenovirus, parvovirus), often given as one combined shot"],
+          ["6 to 9 weeks (most vets start at 8 to 9)", "First dose of core vaccines (distemper, adenovirus, parvovirus), often given as one combined shot"],
           ["Every 3 to 4 weeks", "Repeat core vaccines until about 14 to 16 weeks"],
           ["12 to 16 weeks", "Rabies vaccine, if required where you live. Your vet decides the exact time."],
           ["About 1 year", "Booster, then your vet sets the adult schedule"],
@@ -97,11 +97,6 @@ module.exports = {
         "Book a full vet examination within the first week, keep every record, and follow the vaccine and worming dates your vet gives you. Ask your vet when the dog can mix safely with other dogs, because the series must be finished first.",
       ],
     },
-  ],
-  sources: [
-    { name: "MSD Veterinary Manual: Core Canine Vaccination and Antiparasitic Administration in Shelter Medicine (puppy deworming, flea, tick and heartworm timing)", url: "https://www.msdvetmanual.com/multimedia/table/core-canine-vaccination-and-antiparasitic-administration-in-shelter-medicine" },
-    { name: "AAHA Canine Vaccination Guidelines (2017), as summarised in a peer-reviewed review (core vaccines and their timing)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7348620" },
-    { name: "Canine vaccine timing table from the Vaccination Guidelines Group, in a peer-reviewed review", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7167131/table/t1" },
   ],
   note: "Section 2 (the examination checklist) is standard veterinary practice rather than a single published guideline.",
   disclaimer: "This guide gives general information for dogs kept as pets. It cannot diagnose any dog. Contact a veterinarian before you buy, and urgently if the dog shows any red flag in section 5.",

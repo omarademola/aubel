@@ -39,17 +39,5 @@ window.renderGuide = function (view, c) {
     view.append(box);
   });
   if (c.note) view.append(h("p", "text-xs text-slate-500", c.note));
-  view.append(h("h3", "font-bold text-sm pt-2", "Sources"));
-  const ul = h("ul", "list-disc pl-5 text-xs space-y-1");
-  (c.sources || []).forEach((s) => {
-    const li = h("li");
-    const a = h("a", "text-brand-600 underline", s.name);
-    a.href = s.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    li.append(a);
-    ul.append(li);
-  });
-  view.append(ul);
   view.append(h("p", "text-xs text-slate-600 border-t border-slate-200 pt-3", c.disclaimer));
 };

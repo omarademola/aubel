@@ -1,4 +1,4 @@
-// FREE plan content: C. Deworming protocol, Dog. Plain English. Sources and a vet disclaimer at the end.
+// FREE plan content: C. Deworming protocol, Dog. Plain English. Ends with a vet disclaimer. No reference links.
 module.exports = {
   title: "Deworming protocol: Dog",
   intro: "This free guide shows when to treat a puppy or dog for worms, fleas and ticks, and how to keep your family safe. It gives timing only. Your vet chooses the product and the dose, because doses depend on your dog's weight.",
@@ -63,9 +63,6 @@ module.exports = {
         rows: [["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
       },
     },
-  ],
-  sources: [
-    { name: "MSD Veterinary Manual: Core Canine Vaccination and Antiparasitic Administration in Shelter Medicine (puppy deworming, flea, tick and heartworm timing)", url: "https://www.msdvetmanual.com/multimedia/table/core-canine-vaccination-and-antiparasitic-administration-in-shelter-medicine" },
   ],
   note: "The timing above comes from shelter medicine, where infection risk is high. For a single pet at home, your vet may adjust it. The family-safety and record-keeping advice is standard practice.",
   disclaimer: "This guide gives general information for dogs kept as pets. It does not replace a veterinary examination. Contact a veterinarian for any dog that is unwell.",
