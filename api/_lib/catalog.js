@@ -1,5 +1,6 @@
 // SERVER ONLY. Decides what is for sale and at what price. The browser can only name a plan code.
 // Prices in naira. Sections C and D are FREE to read (price 0, no payment).
+const ICONS = { cats: "🐈", dog: "🐕", rabbit: "🐇", poultry: "🐔", "sheep-goat": "🐐", cattle: "🐄", "sheep-goat-cattle": "🐐", "poultry-broilers": "🐔", "poultry-layers": "🥚" };
 const ANIMALS = [["cats", "Cats"], ["dog", "Dog"], ["rabbit", "Rabbit"], ["poultry", "Poultry"], ["sheep-goat", "Sheep / goats"], ["cattle", "Cattle"]];
 const GROUPS = [
   { key: "prepurchase", letter: "A", label: "Prepurchase evaluation", price: 2000, animals: ANIMALS },
@@ -21,7 +22,7 @@ const READY = {
 const CATALOG = GROUPS.flatMap((g) =>
   g.animals.map(([key, animal]) => {
     const code = `${g.key}-${key}`;
-    return { code, group: g.letter, groupLabel: g.label, animal, price: g.price, free: !!g.free, available: code in READY };
+    return { code, group: g.letter, groupLabel: g.label, animal, icon: ICONS[key], price: g.price, free: !!g.free, available: code in READY };
   }),
 );
 const plan = (code) => CATALOG.find((p) => p.code === code) || null;

@@ -21,6 +21,8 @@ let pendingEmail = "";
 let pendingPayment = "";
 let pendingPaymentBad = false;
 let namesCache = null;
+let mfaFactor = "";
+let mfaStarted = false;
 
 const h = (tag, cls = "", text = "") => {
   const node = document.createElement(tag);
@@ -112,9 +114,17 @@ async function init() {
   me = null;
   if (session) {
     uid = session.user.id;
-    const { data } = await sb.from("profiles").select("full_name,phone,address,role").eq("id", uid).single();
+    const { data } = await sb.from("profiles").select("full_name,phone,address,state,role").eq("id", uid).single();
     me = { ...data, email: session.user.email, meta: session.user.user_metadata || {} };
     if (me.full_name && !me.meta.first_name) syncName(me.full_name);
+    if (me.role === "admin") {
+      try {
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        me.aal2 = !!aal && aal.currentLevel === "aal2";
+      } catch (e) {
+        me.aal2 = false;
+      }
+    }
     AubelSession.start(me.role === "admin" ? 10 : 15);
     await handlePaymentReturn();
   } else {
@@ -148,9 +158,12 @@ function route() {
   const role = me ? (me.role === "admin" ? "admin" : "client") : null;
   $("login-client").classList.toggle("hidden", !!me || asAdmin);
   $("login-admin").classList.toggle("hidden", !!me || !asAdmin);
+  const needMfa = !!me && me.role === "admin" && !me.aal2;
+  $("sec-mfa").classList.toggle("hidden", !needMfa);
+  if (needMfa && !mfaStarted) { mfaStarted = true; startMfa(); }
   let shown = false;
   document.querySelectorAll("[data-view]").forEach((s) => {
-    const on = !!me && s.dataset.view === view && (s.dataset.role === "both" || s.dataset.role === role);
+    const on = !needMfa && !!me && s.dataset.view === view && (s.dataset.role === "both" || s.dataset.role === role);
     s.classList.toggle("hidden", !on);
     shown = shown || on;
   });
@@ -158,7 +171,7 @@ function route() {
   title.classList.toggle("hidden", !shown);
   title.textContent = shown ? (role === "admin" && view === "plans" ? "Purchased Plans" : TITLES[view] || "") : "";
   window.scrollTo(0, 0);
-  if (!me) return;
+  if (!me || needMfa) return;
   const loaders = {
     dashboard: role === "admin" ? loadRegistry : loadClient,
     notifications: role === "admin" ? loadAdminNotes : loadNotes,
@@ -201,8 +214,39 @@ async function passwordLogin(event) {
   refresh();
 }
 
+// Admin two-step verification: an authenticator-app code is required after the password.
+async function startMfa() {
+  const { data: f, error } = await sb.auth.mfa.listFactors();
+  if (error) return say("mfa-msg", friendly(error), true);
+  const verified = (f.totp || [])[0];
+  $("mfa-enroll").classList.toggle("hidden", !!verified);
+  $("mfa-challenge").classList.toggle("hidden", !verified);
+  if (verified) { mfaFactor = verified.id; return; }
+  for (const old of (f.all || []).filter((x) => x.status === "unverified")) await sb.auth.mfa.unenroll({ factorId: old.id });
+  const { data, error: err } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Aubel admin" });
+  if (err) return say("mfa-msg", friendly(err), true);
+  mfaFactor = data.id;
+  const qr = String((data.totp || {}).qr_code || "");
+  if (qr.startsWith("data:image/svg+xml")) $("mfa-qr").src = qr;
+  $("mfa-secret").textContent = (data.totp || {}).secret || "";
+}
+
+async function verifyMfa(event) {
+  event.preventDefault();
+  if (!inlineValidate(event.target)) return;
+  const ch = await sb.auth.mfa.challenge({ factorId: mfaFactor });
+  if (ch.error) return say("mfa-msg", friendly(ch.error), true);
+  const v = await sb.auth.mfa.verify({ factorId: mfaFactor, challengeId: ch.data.id, code: $("mfa-code").value.trim() });
+  if (v.error) return fieldError($("mfa-code"), "That code is not right, or it has expired. Wait for the next code and try again.");
+  $("mfa-code").value = "";
+  mfaStarted = false;
+  await init();
+  refresh();
+}
+
 function loadClient() {
-  $("owner-table").replaceChildren(table("Owner", [["Name", me.full_name || me.meta.full_name], ["Email", me.email], ["Phone", shownPhone(me.phone)], ["Address", me.address]]));
+  $("owner-table").replaceChildren(table("Owner", [["Name", me.full_name || me.meta.full_name], ["Email", me.email], ["Phone", shownPhone(me.phone)], ["Address", me.address], ["State", me.state]]));
+  $("state").value = me.state || "";
   $("full_name").value = me.full_name || me.meta.full_name || "";
   $("phone").value = ngPhone.show(me.phone);
   $("address").value = me.address || "";
@@ -212,7 +256,7 @@ function loadClient() {
 async function saveProfile(event) {
   event.preventDefault();
   if (!inlineValidate(event.target)) return;
-  const row = { full_name: $("full_name").value.trim(), phone: ngPhone.value($("phone")), address: $("address").value.trim() };
+  const row = { full_name: $("full_name").value.trim(), phone: ngPhone.value($("phone")), address: $("address").value.trim(), state: $("state").value };
   const { error } = await sb.from("profiles").update(row).eq("id", uid);
   if (error) return say("profile-msg", friendly(error), true);
   me = { ...me, ...row };
@@ -346,8 +390,13 @@ function assignRow(r, done) {
   return wrap;
 }
 
+async function stateMap() {
+  const { data } = await sb.from("profiles").select("id,state");
+  return Object.fromEntries((Array.isArray(data) ? data : []).map((x) => [x.id, x.state]));
+}
+
 async function loadRegistry() {
-  const { data, error } = await sb.rpc("admin_registry");
+  const [{ data, error }, states] = await Promise.all([sb.rpc("admin_registry"), stateMap()]);
   const box = $("registry");
   box.replaceChildren();
   if (error) return say("reg-msg", friendly(error), true);
@@ -361,7 +410,7 @@ async function loadRegistry() {
     top.append(toggle, h("span", "text-slate-500", new Date(r.registered_at).toLocaleDateString()));
     row.append(top, h("p", "", `${r.pet_name} (${r.species}) | Owner: ${r.owner_name || "-"}`));
     const detail = h("div", "hidden space-y-3 border-t border-slate-200 pt-2");
-    detail.append(table("Owner", [["Name", r.owner_name], ["Email", r.email], ["Phone", shownPhone(r.phone)], ["Address", r.address]]));
+    detail.append(table("Owner", [["Name", r.owner_name], ["Email", r.email], ["Phone", shownPhone(r.phone)], ["Address", r.address], ["State", states[r.owner_id]]]));
     data.filter((x) => x.owner_id === r.owner_id).forEach((x) => {
       const block = h("div", "space-y-1");
       block.append(animalTable(fromRegistry(x)), assignRow(x, reload));
@@ -485,7 +534,7 @@ async function loadAdminPlans() {
   const box = $("aplans-list");
   box.replaceChildren();
   $("aplans-msg").textContent = "";
-  const [purchases, registry, names] = await Promise.all([sb.rpc("admin_purchases"), sb.rpc("admin_registry"), catalogNames()]);
+  const [purchases, registry, names, states] = await Promise.all([sb.rpc("admin_purchases"), sb.rpc("admin_registry"), catalogNames(), stateMap()]);
   if (purchases.error) return say("aplans-msg", friendly(purchases.error), true);
   if (!purchases.data.length) box.append(h("p", "text-xs text-slate-500", "No paid plans yet."));
   purchases.data.forEach((p) => {
@@ -493,7 +542,7 @@ async function loadAdminPlans() {
     card.append(h("p", "font-bold text-sm", names[p.plan_code] || p.plan_code), h("p", "text-slate-500", `Paid ${new Date(p.paid_at).toLocaleString()}`));
     const regs = h("div", "flex flex-wrap gap-3");
     const detail = h("div", "hidden space-y-3 border-t border-slate-200 pt-2");
-    detail.append(table("Owner", [["Name", p.owner_name], ["Email", p.email], ["Phone", shownPhone(p.phone)], ["Address", p.address]]));
+    detail.append(table("Owner", [["Name", p.owner_name], ["Email", p.email], ["Phone", shownPhone(p.phone)], ["Address", p.address], ["State", states[p.owner_id]]]));
     (registry.data || []).filter((x) => x.owner_id === p.owner_id).forEach((x) => detail.append(animalTable(fromRegistry(x))));
     const nos = p.registration_nos || [];
     if (!nos.length) regs.append(h("p", "text-slate-500", "No registration number assigned to this owner yet."));
@@ -517,6 +566,7 @@ try {
 $("send").addEventListener("submit", sendCode);
 $("verify").addEventListener("submit", verifyCode);
 $("pw-form").addEventListener("submit", passwordLogin);
+$("mfa-form").addEventListener("submit", verifyMfa);
 $("profile-form").addEventListener("submit", saveProfile);
 $("pet-form").addEventListener("submit", addPet);
 $("complaint-form").addEventListener("submit", sendComplaint);

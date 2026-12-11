@@ -4,7 +4,7 @@ Aubel Veterinary on the Go
 ## About
 
 A mobile-friendly website for Aubel Veterinary on the Go, serving pet and farm
-animal owners in Ogun State and Lagos. It brings service information, a basic
+animal owners across Nigeria. It brings service information, a basic
 signs urgency guide, a visit fee estimate, and contact options together on one
 page.
 

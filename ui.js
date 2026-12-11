@@ -49,4 +49,9 @@
   const clear = (e) => e.target && e.target.matches && e.target.matches("input, select, textarea") && window.clearFieldError(e.target);
   document.addEventListener("input", clear);
   document.addEventListener("change", clear);
+  window.NG_STATES = ["Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT (Abuja)", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];
+  window.fillStates = (select) => {
+    select.replaceChildren(new Option("State", ""), ...window.NG_STATES.map((name) => new Option(name, name)));
+  };
+  document.querySelectorAll("select[data-states]").forEach(window.fillStates);
 })();

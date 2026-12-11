@@ -53,7 +53,7 @@ module.exports = {
     {
       heading: "4. Worming and parasite control",
       paragraphs: [
-        "Puppies are often infected with roundworms and hookworms, so worming starts early. MSD's guidance for puppies is to deworm at intake, repeat in 2 weeks, keep deworming every 2 weeks until 16 weeks, then monthly until 6 months, then every 3 months. Fleas and ticks are treated as the product directs, usually monthly, and heartworm prevention is also monthly where mosquitoes carry the disease. Your vet chooses the products and doses.",
+        "Puppies are often infected with roundworms and hookworms, so worming starts early. A common plan for puppies is to deworm at the first visit, repeat 2 weeks later, keep deworming every 2 weeks until 16 weeks, then monthly until 6 months, then every 3 months. Fleas and ticks are treated as the product directs, usually monthly, and heartworm prevention is also monthly where mosquitoes carry the disease. Your vet chooses the products and doses.",
       ],
       table: {
         head: ["Treatment", "Start from", "How often"],

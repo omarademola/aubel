@@ -29,6 +29,33 @@ window.renderGuide = function (view, c) {
       t.append(head, tb);
       wrap.append(t);
       box.append(wrap);
+      if (s.table.copyable) {
+        const bar = h("div", "flex flex-wrap items-center gap-3");
+        const btn = h("button", "text-xs font-bold text-white bg-brand-600 hover:bg-brand-500 rounded-lg px-3 py-2", "Copy table");
+        btn.type = "button";
+        const note = h("span", "text-xs");
+        btn.addEventListener("click", async () => {
+          const blank = s.table.head.map(() => "          ").join(" | ");
+          const text = [s.table.head.join(" | "), ...Array.from({ length: 12 }, () => blank)].join("\n");
+          let copied = false;
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (e) {
+            const area = document.createElement("textarea");
+            area.value = text;
+            area.style.cssText = "position:fixed;opacity:0";
+            document.body.append(area);
+            area.select();
+            try { copied = document.execCommand("copy"); } catch (e2) { /* not allowed */ }
+            area.remove();
+          }
+          note.textContent = copied ? "Copied. Paste it into your phone notes and fill it in." : "Could not copy. Press and hold the table to select it.";
+          note.className = `text-xs ${copied ? "text-emerald-700" : "text-red-700"}`;
+        });
+        bar.append(btn, note);
+        box.append(bar);
+      }
     }
     if (s.bullets) {
       const ul = h("ul", "list-disc pl-5 text-sm space-y-1");

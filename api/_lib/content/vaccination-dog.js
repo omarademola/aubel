@@ -42,7 +42,7 @@ module.exports = {
     {
       heading: "4. Shelters and high-risk places use a faster schedule",
       paragraphs: [
-        "In animal shelters, the risk of infection is higher. MSD describes starting the combined core vaccine from 4 weeks of age and repeating it every 2 to 3 weeks until 18 to 20 weeks. If your puppy came from a shelter, a market or a place with many sick dogs, ask your vet about this faster schedule.",
+        "In animal shelters, the risk of infection is higher. The combined core vaccine can be started from 4 weeks of age and repeated every 2 to 3 weeks until 18 to 20 weeks. If your puppy came from a shelter, a market or a place with many sick dogs, ask your vet about this faster schedule.",
       ],
     },
     {
@@ -57,7 +57,9 @@ module.exports = {
     },
     {
       heading: "6. Your record",
+      paragraphs: ["Press Copy table, paste it into your phone notes, and fill it in each time your dog is vaccinated."],
       table: {
+        copyable: true,
         head: ["Date", "Vaccine", "Batch or label", "Vet or clinic", "Next due"],
         rows: [["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""]],
       },

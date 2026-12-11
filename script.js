@@ -225,14 +225,15 @@ document.addEventListener("click", (event) => {
     byId("owner-email").value = session.user.email;
     byId("owner-email").readOnly = true;
     const [{ data: me }, { count }] = await Promise.all([
-      sb.from("profiles").select("full_name,phone,address,role,terms_accepted_at").eq("id", session.user.id).single(),
+      sb.from("profiles").select("full_name,phone,address,state,role,terms_accepted_at").eq("id", session.user.id).single(),
       sb.from("pets").select("id", { count: "exact", head: true }).eq("owner_id", session.user.id),
     ]);
-    if (me && me.full_name && me.phone && me.address) {
-      byId("owner-name").value = me.full_name;
-      byId("owner-phone").value = ngPhone.show(me.phone);
-      byId("owner-address").value = me.address;
-      byId("owner-fields").classList.add("hidden");
+    if (me) {
+      if (me.full_name) byId("owner-name").value = me.full_name;
+      if (me.phone) byId("owner-phone").value = ngPhone.show(me.phone);
+      if (me.address) byId("owner-address").value = me.address;
+      if (me.state) byId("owner-state").value = me.state;
+      if (me.full_name && me.phone && me.address && me.state) byId("owner-fields").classList.add("hidden");
     }
     setReadyMode(!!(me && me.terms_accepted_at && count > 0));
     AubelSession.start(me && me.role === "admin" ? 10 : 15);
@@ -277,6 +278,13 @@ function switchTab(tabName, forceOpen) {
 function calculateFee() {
   const zone = byId("calc-zone").value;
   const service = byId("calc-service").value;
+  const note = byId("fee-note");
+  if (zone === "other") {
+    byId("fee-output").textContent = "Call for a quote";
+    note.classList.remove("hidden");
+    return;
+  }
+  note.classList.add("hidden");
   let base = 15000;
   if (zone === "abeokuta") base += 5000;
   if (zone === "lagos-mainland") base += 7000;
@@ -337,7 +345,7 @@ async function finishRecord(session) {
   const lastDate = vaccination === "yes" ? byId("rec-date").value : "";
   if (byId("terms-accepted").checked) Promise.resolve(sb.rpc("accept_terms")).catch(() => {});
   const status = byId("record-status");
-  const owner = { full_name: byId("owner-name").value.trim(), phone: ngPhone.value(byId("owner-phone")), address: byId("owner-address").value.trim() };
+  const owner = { full_name: byId("owner-name").value.trim(), phone: ngPhone.value(byId("owner-phone")), address: byId("owner-address").value.trim(), state: byId("owner-state").value };
   const saved = await sb.from("profiles").update(owner).eq("id", session.user.id);
   const pet = await sb.from("pets").insert({
     owner_id: session.user.id, name: byId("rec-name").value.trim(), species: byId("pet-species").value, age_band: byId("pet-age").value, breed: opt("rec-breed"),

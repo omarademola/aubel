@@ -31,7 +31,7 @@ function make(deps = {}) {
       const c = g.parseCase(req.body);
       if (!c) return res.status(400).json({ error: "Invalid request" });
       const [prof, pets] = await Promise.all([
-        doFetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=full_name,phone,address`, { headers }).then((r) => r.json()),
+        doFetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=full_name,phone,address,state`, { headers }).then((r) => r.json()),
         doFetch(`${SUPABASE_URL}/rest/v1/pets?owner_id=eq.${encodeURIComponent(user.id)}&species=eq.${encodeURIComponent(c.species)}&order=created_at.desc&limit=1&select=*`, { headers }).then((r) => r.json()),
       ]);
       const { code, noOpen } = triage(c.species, c.ids, c.other);

@@ -57,8 +57,9 @@ module.exports = {
     },
     {
       heading: "6. Your record",
-      paragraphs: ["Copy this table into your phone notes and fill it in each time."],
+      paragraphs: ["Press Copy table, paste it into your phone notes, and fill it in each time your dog is treated."],
       table: {
+        copyable: true,
         head: ["Date", "Dog's weight", "Product used", "Next due"],
         rows: [["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
       },

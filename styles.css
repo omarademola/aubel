@@ -114,3 +114,21 @@ nav.sticky{-webkit-backdrop-filter:none!important;backdrop-filter:none!important
   .menu-panel.open{transform:none;box-shadow:0 12px 30px rgba(0,0,0,.35)}
   .menu-overlay{position:fixed;top:var(--nav-h,4.25rem);left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:65}
 }
+
+body{min-height:100dvh!important}
+
+.pr-group{border:1px solid var(--mn-line);border-radius:.85rem;overflow:hidden;background:var(--mn-bg)}
+.pr-head{display:flex;align-items:center;gap:.6rem;padding:.8rem .75rem;cursor:pointer;list-style:none;color:var(--mn-ink)}
+.pr-head::-webkit-details-marker{display:none}
+.pr-title{flex:1;font-weight:700;font-size:.875rem}
+.pr-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap;pointer-events:none;user-select:none}
+.pr-pill.paid{background:#059669;color:#fff}
+.pr-pill.free{background:rgba(16,185,129,.18);color:#047857}
+.pr-chev{font-size:.7rem;transition:transform .15s ease}
+.pr-group[open] .pr-chev{transform:rotate(180deg)}
+.pr-row{display:flex;align-items:center;gap:.7rem;width:100%;padding:.65rem .75rem;border:0;border-top:1px solid var(--mn-line);background:transparent;color:var(--mn-ink);text-align:left;font-size:.875rem;cursor:pointer}
+.pr-row:hover,.pr-row:focus-visible{background:var(--mn-hover)}
+.pr-icon{width:1.5rem;text-align:center;font-size:1.15rem;line-height:1}
+.pr-name{flex:1;font-weight:600}
+.pr-state{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;opacity:.75;white-space:nowrap}
+@media (prefers-color-scheme:dark){.pr-pill.free{color:#6ee7b7}}
