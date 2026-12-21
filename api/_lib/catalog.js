@@ -15,8 +15,16 @@ const GROUPS = [
 // Only plans with a finished, reviewed guide can be bought. Everything else shows "being prepared".
 const READY = {
   "prepurchase-dog": require("./content/prepurchase-dog"),
+  "management-dog": require("./content/management-dog"),
+  "welfare-dog": require("./content/welfare-dog"),
   "deworming-dog": require("./content/deworming-dog"),
+  "deworming-cats": require("./content/deworming-cats"),
+  "deworming-rabbit": require("./content/deworming-rabbit"),
   "vaccination-dog": require("./content/vaccination-dog"),
+  "vaccination-cats": require("./content/vaccination-cats"),
+  "vaccination-rabbit": require("./content/vaccination-rabbit"),
+  "vaccination-poultry-broilers": require("./content/vaccination-poultry-broilers"),
+  "vaccination-poultry-layers": require("./content/vaccination-poultry-layers"),
 };
 
 const CATALOG = GROUPS.flatMap((g) =>
