@@ -43,6 +43,7 @@
 <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com" class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg" />
 <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold py-2.5 px-4 rounded-lg">Send code</button>
 </form>
+<p class="text-[11px] text-slate-500">By requesting a code you agree to our <a href="/terms" class="underline">Terms of Use</a> and <a href="/privacy" class="underline">Privacy Notice</a>.</p>
 <form novalidate id="verify" class="hidden space-y-2">
 <label for="code" class="block text-xs font-semibold">Code</label>
 <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg" />
@@ -138,6 +139,7 @@
 <p id="aplans-msg" role="status" class="text-xs"></p>
 <div id="aplans-list" class="space-y-3"></div>
 </section>
+<p class="text-center text-[11px] text-slate-500 pt-2"><a href="/privacy" class="underline">Privacy Notice</a> &middot; <a href="/terms" class="underline">Terms of Use</a></p>
 </main>
 <script src="vendor/supabase.js"></script>
 <script src="cloud.js"></script>

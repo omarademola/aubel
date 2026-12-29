@@ -132,3 +132,9 @@ body{min-height:100dvh!important}
 .pr-name{flex:1;font-weight:600}
 .pr-state{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;opacity:.75;white-space:nowrap}
 @media (prefers-color-scheme:dark){.pr-pill.free{color:#6ee7b7}}
+
+.consent{position:fixed;left:.75rem;right:.75rem;bottom:5rem;z-index:80;background:var(--mn-bg);color:var(--mn-ink);border:1px solid var(--mn-line);border-radius:.9rem;box-shadow:0 12px 30px rgba(0,0,0,.28);padding:.9rem}
+.consent-btn{flex:1;padding:.55rem .75rem;border-radius:.6rem;border:1px solid var(--mn-accent);font-size:.8rem;font-weight:700;cursor:pointer}
+.consent-yes{background:var(--mn-accent);color:#fff}
+.consent-no{background:transparent;color:var(--mn-ink)}
+@media (min-width:768px){.consent{left:auto;right:1rem;bottom:1rem;max-width:24rem}}

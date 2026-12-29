@@ -20,9 +20,13 @@ const READY = {
   "deworming-dog": require("./content/deworming-dog"),
   "deworming-cats": require("./content/deworming-cats"),
   "deworming-rabbit": require("./content/deworming-rabbit"),
+  "deworming-poultry": require("./content/deworming-poultry"),
+  "deworming-sheep-goat-cattle": require("./content/deworming-sheep-goat-cattle"),
   "vaccination-dog": require("./content/vaccination-dog"),
   "vaccination-cats": require("./content/vaccination-cats"),
   "vaccination-rabbit": require("./content/vaccination-rabbit"),
+  "vaccination-sheep-goat": require("./content/vaccination-sheep-goat"),
+  "vaccination-cattle": require("./content/vaccination-cattle"),
   "vaccination-poultry-broilers": require("./content/vaccination-poultry-broilers"),
   "vaccination-poultry-layers": require("./content/vaccination-poultry-layers"),
 };
